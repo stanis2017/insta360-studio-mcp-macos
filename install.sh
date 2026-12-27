@@ -19,7 +19,7 @@ if codex mcp get insta360-studio >/dev/null 2>&1; then
     exit 1
 fi
 mkdir "$target"
-cp media.py projects.py server.py smoke.py test_bridge.py Studio.swift setup.sh pyproject.toml uv.lock LICENSE README.md README.ru.md "$target/"
+cp append_plan.py append_clips.py test_append.py media.py projects.py server.py smoke.py test_bridge.py Studio.swift setup.sh pyproject.toml uv.lock LICENSE README.md README.ru.md "$target/"
 cd "$target"
 zsh setup.sh
 codex mcp add insta360-studio -- "$target/.venv/bin/python" "$target/server.py"

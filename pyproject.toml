@@ -1,6 +1,6 @@
 [project]
 name = "insta360-studio-bridge"
-version = "0.1.1"
+version = "0.2.0"
 description = "Local MCP server for Insta360 Studio projects on macOS"
 license = "MIT"
 requires-python = ">=3.12,<3.14"

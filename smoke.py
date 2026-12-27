@@ -18,7 +18,8 @@ async def run():
         await client.initialize()
         tools = (await client.list_tools()).tools
         print(len(tools), [t.name for t in tools])
-        assert len(tools) == 11
+        assert {"list_project_media", "plan_append", "append_clips"} <= {t.name for t in tools}
+        assert len(tools) == 14
 
         async def call(tool, **kw):
             result = await client.call_tool(tool, kw)
@@ -34,6 +35,18 @@ async def run():
         data = await call("list_projects")
         projects = data["result"] if isinstance(data, dict) else data
         print(len(projects), "saved projects")
+        if "--append-preview" in sys.argv:
+            pid = sys.argv[sys.argv.index("--append-preview") + 1]
+            info = await call("list_project_media", project_id=pid)
+            episodes = [
+                dict(source=row["source"], start=1, end=3, title="Test", mode="Ultra",
+                     keys=[dict(offset_frames=0, pan=0, tilt=0)])
+                for row in info["media"]
+            ]
+            preview = await call("plan_append", project_id=pid, revision=info["revision"],
+                                 episodes=episodes)
+            assert preview["added_frames"] == 60 * len(episodes)
+            print("Append preview", len(episodes), preview["added_frames"])
         if "--media" not in sys.argv:
             return
         auto = next(p for p in projects if p.get("auto_edit"))

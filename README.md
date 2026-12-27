@@ -11,7 +11,7 @@ Inspect saved Insta360 Studio timelines, preview raw camera footage and plan a v
 Install Xcode Command Line Tools, [uv](https://docs.astral.sh/uv/) and the Codex CLI. Run these commands in Terminal.
 
 ```sh
-git clone https://github.com/nikolaimaseikin/insta360-studio-mcp-macos.git
+git clone https://github.com/stanis2017/insta360-studio-mcp-macos.git
 cd insta360-studio-mcp-macos
 zsh install.sh
 codex mcp get insta360-studio
@@ -50,11 +50,23 @@ Use a project where Studio has already selected highlights. The planner detects 
 - For manual selection, pass `cuts` such as `[{"clip_id":"ID from timeline_overview","offset_frames":30,"frames":60}]`. Offsets start at the clip's current in-point. Explicit cuts override automatic selection and duration. Supplying music mutes camera audio.
 - Drafts keep existing view parameters and copy available Deep Track databases. They exclude original music, transitions and overlay tracks. Check the framing, tracking and audio in Studio. The server does not run Auto Frame, generate new tracking data, export video or send edits to Resolve.
 
-## Write safety and recovery
+## Append to an existing project without UI
+
+With Studio 6.1.2 closed, identify a saved project by ID via `list_projects`. Never infer the active project from timestamps. Call `list_project_media(project_id)` for the album, exact paths, revision and timeline length. Pass that revision and an ordered list of episodes to `plan_append(project_id, revision, episodes)`. Example episode:
+
+```json
+{"source":"/Volumes/Camera/VID_001.insv","start":2,"end":5,"title":"01 Valley","mode":"Ultra","keys":[{"offset_frames":0,"pan":0,"tilt":0},{"offset_frames":89,"pan":-45,"tilt":4}]}
+```
+
+Use 1–300 cuts of up to 60 seconds each, source seconds [start,end), relative project frames for keys and degrees (negative pan turns right). Use Ultra or Dewarp. Supports standard 16:9 30 fps timelines and single local spherical INSVs at 30 or 30000/1001 with one untrimmed, untracked native FootageProject template per source. Exact duplicate ranges are rejected. Check offsets and duration before calling `append_clips(plan_id, project_id, confirm_name)` with the exact existing name and permission to edit. Same session, 15 minutes, five plans. Keep Studio closed. No imports, UI, rendering or changes to existing clips.
+
+The returned backup directory contains the previous project, index, album, referenced settings and journal.json. Files are replaced individually. On interruption inspect the journal hashes and saved clips before retrying. Never restore over newer edits. Disk verification does not test playback. The local `append_plan.py` adapter accepts insta360-edit plan.json and defaults to a dry run.
+
+## Project copy safety and recovery
 
 **Back up your library first.** Save and quit Studio with ⌘Q before creating a fresh plan for writing. Keep it closed until the operation completes. Review the proposed cuts and approve the new name before calling `create_project_copy` with the returned `plan_id` and matching `confirm_name`. The client is responsible for obtaining approval. The last five plans live in the current server process for up to 15 minutes each.
 
-Writes require Studio 6.1.2, a confirmed offline state, an unused name and an unambiguous source in the index. The server stages a new folder, backs up the old index and replaces the index file atomically. It leaves original footage in place. The folder and index are separate operations. An interruption can leave an unregistered folder.
+Copy writes require Studio 6.1.2, a confirmed offline state, an unused name and an unambiguous source in the index. The server stages a new folder, backs up the old index and replaces the index file atomically. It leaves original footage in place. The folder and index are separate operations. An interruption can leave an unregistered folder.
 
 Keep the returned `index_backup` path. Before restoring, quit Studio and preserve the current index at `~/Library/Application Support/Insta360/Insta360 Studio/nle/pro.insproj`. Restoring an older index hides projects added since that backup. Inspect both versions if you have made other changes.
 
